@@ -1,27 +1,52 @@
 {
-  // 필수
-  "manifest_version": 2,// 고정
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
   "name": "안봐도 비디오 - 영상을 읽다",
-  "version": "1.0.0",
-  "content_scripts": [{
-    "matches": ["<all_urls>"],
-    "js": ["./src/service/showSubtitle.js"]
-  }],
-  "content_security_policy": "script-src 'self' https://www.naver.com; object-src 'self'",
-  "sidebar_action": {
-    "default_page": "sidebar.html",
-    "default_icon": {
-      "16": "./image/logo_main.png"
-    },
-    "default_title": "사이드바앱",
-    "use_navigation_bar": false
+  "version": "2.0.0",
+  "description": "영상 자막을 측면 패널에서 읽고 검색하거나 원하는 구간을 반복합니다.",
+  "permissions": [
+    "sidePanel",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://*.netflix.com/*",
+    "https://*.youtube.com/*",
+    "https://*.tving.com/*"
+  ],
+  "action": {
+    "default_title": "안봐도 비디오 열기"
   },
   "icons": {
-    "32": "./image/logo_main.png",
-    "128": "./image/main_logo.png"
+    "32": "image/icon32.png",
+    "128": "image/icon128.png"
   },
-  "permissions": [
-    "<all_urls>",
-    "activeTab"
+  "side_panel": {
+    "default_path": "sidebar.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.netflix.com/*"
+      ],
+      "js": [
+        "src/service/netflixTracks.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.tving.com/*"
+      ],
+      "js": [
+        "src/service/tvingTracks.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
   ]
 }

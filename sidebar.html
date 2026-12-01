@@ -1,87 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <title>안봐도 비디오</title>
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>안봐도 비디오</title>
+  <link rel="stylesheet" href="styles/sidebar.css">
 </head>
 <body>
-    <div class="guide_wrapper">
-        <div class="background_dark">
-        </div>
-
-        <div class="guide_content">
-            <div class="close" id="closeBox">
-                <img id="guideCloseBtn"  class="close_btn" src="./image/cancel.png">
-            </div>
-            <img class="guide" src="image/guide_page.png">
-        </div>
+  <header>
+    <img class="logo" src="image/top_logo.png" alt="안봐도 비디오">
+    <div class="tools">
+      <button id="download" title="자막 텍스트 저장"><img src="image/download_off.png" alt="텍스트 저장"></button>
+      <button id="reload" title="자막 새로고침"><img src="image/reload_off.png" alt="새로고침"></button>
+      <button id="guide" title="사용 방법"><img src="image/guide_off.png" alt="사용 방법"></button>
     </div>
-    <link rel="stylesheet" type="text/css" href="styles/sidebar.css">
-
-    <header>
-        <div id ="top_bar1">
-            <a class="btn" id="downloadBtn" href="" download="sub.txt">
-                <img id = "download_img" src="./image/download_off.png" class="icon_img" title="다운로드"/>
-            </a>
-
-            <input type="button" id="reloadBtn" class="btn" >
-                <label for="reloadBtn" >
-                    <img id="reload_img" src="./image/reload_off.png" class="icon_img" title="자막 새로고침"/>
-                </label>
-
-            <a class="btn">
-                <img id="guide_img" src="./image/guide_off.png" class="icon_img" title="가이드 보기"/>
-            </a>
-        </div>
-
-        <div id="logo">
-            <img src="./image/top_logo.png" id="logo_img" />
-        </div>
-        <div class="top_bar">
-            <input type="text" name="searchText" id="searchText" placeholder="검색할 단어를 입력하세요." autocomplete="off" />
-            <input type="button" class="btn" id="searchBtn" >
-                <label for="searchBtn" >
-                    <img src="./image/search_off.png" class="icon_img" id="search_img" alt="검색" title="검색"/>
-                </label>
-    
-    
-            <span type="checkbox" class="btn btn_swap" id="repeatBtn" data-toggle='true'>
-                <img src="./image/repeat_off.png" id='repeat_img' class="icon_img" alt="구간반복" title="구간반복"/>
-            </span>
-
-
-            <span type="checkbox" class="btn btn_swap" id="scrollBtn" data-toggle='true'>
-                    <img src="./image/auto_scroll_off.png"  id="auto_scroll_img" class="icon_img" alt="자동 스크롤" title="자동 스크롤"/>
-            </span>
-            
-            <select id="selectLangBtn">
-            </select>
-        </div>
-    </header>
-
-
-
-    <div id="sub_section" >
-        <div class="loading_wrapper hideSubtitle">
-            <img src="image/loading.gif">
-            <div class="loading_text">
-                
-            </div>
-        </div>
-
-        <div class="no_support_wrapper hideSubtitle">
-            <img src="image/no_support.png">
-        </div>
-
-
-        <div class="subtitle_list">
-        </div>
-        <script type="module" src="src/index.js"></script>
-    </div>
-
-    
-
+  </header>
+  <section class="controls">
+    <input type="search" id="search" placeholder="검색할 단어를 입력하세요." aria-label="자막에서 검색">
+    <button id="find" title="검색"><img src="image/search_off.png" alt="검색"></button>
+    <button id="repeat" title="구간 반복" aria-pressed="false"><img src="image/repeat_off.png" alt="구간 반복"></button>
+    <button id="scroll" title="자동 스크롤" aria-pressed="false"><img src="image/auto_scroll_off.png" alt="자동 스크롤"></button>
+    <select id="language" aria-label="자막 언어 또는 소스"></select>
+  </section>
+  <p id="status" role="status">영상 탭을 확인하고 있습니다.</p>
+  <main id="list" aria-label="자막 목록"></main>
+  <dialog><h2>사용 방법</h2><p>자막을 누르면 해당 시간으로 이동합니다. 구간 반복을 켜고 시작 자막과 끝 자막을 차례로 선택하세요.</p><p>넷플릭스에서는 언어 목록에서 작품의 전체 텍스트 자막을 선택하세요. 유튜브는 제공되는 스크립트를 자동으로 열며, 티빙은 재생 가능한 구간의 자막 언어를 선택할 수 있습니다.</p><form method="dialog"><button>닫기</button></form></dialog>
+  <script type="module" src="src/index.js"></script>
 </body>
-
 </html>

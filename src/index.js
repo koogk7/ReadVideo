@@ -1,4 +1,4 @@
-import { saveSentence, setCaptionSource } from './study.js';
+import { savedSentences, saveSentence, setCaptionSource } from './study.js';
 
 const $ = id => document.getElementById(id);
 const list = $('list'), language = $('language'), status = $('status');
@@ -15,6 +15,24 @@ function resetRange() {
     toggle('repeat', false);
     send({type:'loop'});
 }
+
+let saved = savedSentences();
+function markSaveButton(button, text) {
+    const stored = saved.has(text.trim());
+    button.title = stored ? '저장된 문장' : '이 문장 저장';
+    button.setAttribute('aria-label', button.title + ' · ' + text);
+    button.setAttribute('aria-disabled', String(stored));
+    button.textContent = stored ? '✓' : '＋';
+}
+
+window.addEventListener('readvideo-cards-changed', () => {
+    const previous = saved;
+    saved = savedSentences();
+    for (const item of list.children) {
+        const text = state.cues[item.firstElementChild.dataset.index].text;
+        if (previous.has(text.trim()) !== saved.has(text.trim())) markSaveButton(item.lastElementChild, text);
+    }
+});
 
 function render() {
     const rows = document.createDocumentFragment();
@@ -35,10 +53,10 @@ function render() {
         item.className = 'cue-item';
         const add = document.createElement('button');
         add.className = 'save-cue';
-        add.title = '이 문장 저장';
-        add.setAttribute('aria-label', add.title);
-        add.textContent = '＋';
-        add.onclick = () => saveSentence(cue.text);
+        markSaveButton(add, cue.text);
+        add.onclick = () => {
+            if (!saved.has(cue.text.trim())) saveSentence(cue.text);
+        };
         item.append(row, add);
         rows.append(item);
     }

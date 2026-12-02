@@ -10,7 +10,9 @@
   <header>
     <img class="logo" src="image/top_logo.png" alt="안봐도 비디오">
     <div class="tools">
-      <button id="deck" class="study-button">문장 보관함</button>
+      <button id="deck" title="문장 보관함" aria-label="문장 보관함" aria-haspopup="dialog">
+        <svg viewBox="0 0 40 37" aria-hidden="true"><path d="M13 9a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v19l-7-5-7 5z"/></svg>
+      </button>
       <button id="download" title="자막 텍스트 저장"><img src="image/download_off.png" alt="텍스트 저장"></button>
       <button id="reload" title="자막 새로고침"><img src="image/reload_off.png" alt="새로고침"></button>
       <button id="guide" title="사용 방법"><img src="image/guide_off.png" alt="사용 방법"></button>
@@ -24,8 +26,9 @@
     <select id="language" aria-label="자막 언어 또는 소스"></select>
   </section>
   <p id="status" role="status">영상 탭을 확인하고 있습니다.</p>
+  <p id="save-feedback" role="status"></p>
   <main id="list" aria-label="자막 목록"></main>
-  <dialog id="help"><h2>사용 방법</h2><p>자막을 누르면 해당 시간으로 이동합니다. 구간 반복을 켜고 시작 자막과 끝 자막을 차례로 선택하세요.</p><p>넷플릭스에서는 언어 목록에서 작품의 전체 텍스트 자막을 선택하세요. 유튜브는 제공되는 스크립트를 자동으로 열며, 티빙은 재생 가능한 구간의 자막 언어를 선택할 수 있습니다.</p><form method="dialog"><button>닫기</button></form></dialog>
+  <dialog id="help"><h2>사용 방법</h2><p>자막을 누르면 해당 시간으로 이동합니다. 구간 반복을 켜고 시작 자막과 끝 자막을 차례로 선택하세요.</p><p>자막 오른쪽 ＋를 누르면 문장이 저장되고 ✓로 바뀝니다. 상단 책갈피 아이콘을 눌러 저장한 문장을 확인하거나 복습하세요.</p><p>넷플릭스에서는 언어 목록에서 작품의 전체 텍스트 자막을 선택하세요. 유튜브는 제공되는 스크립트를 자동으로 열며, 티빙은 재생 가능한 구간의 자막 언어를 선택할 수 있습니다.</p><form method="dialog"><button>닫기</button></form></dialog>
   <dialog id="study" aria-labelledby="study-title">
     <div class="study-head"><h2 id="study-title">문장 보관함</h2><form method="dialog"><button>닫기</button></form></div>
     <section id="library" hidden>

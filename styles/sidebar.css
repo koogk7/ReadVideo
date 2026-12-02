@@ -28,8 +28,13 @@ main.follow:not(:empty)::after { content: ''; display: block; height: 100%; }
 
 .cue-item { display: flex; align-items: flex-start; gap: 4px; margin-bottom: 20px; }
 .cue-item .cue { flex: 1; min-width: 0; margin: 0; }
-.save-cue, .tools .study-button, #study button { background: #eef5f6; color: #23565f; border: 0; border-radius: 5px; padding: 5px 8px; cursor: pointer; }
-.tools .study-button { align-self: center; }
+.save-cue, #study button { background: #eef5f6; color: #23565f; border: 0; border-radius: 5px; padding: 5px 8px; cursor: pointer; }
+#deck svg { display: block; width: var(--icon); height: auto; fill: #b1b1b1; }
+#deck:hover svg, #deck:focus-visible svg { fill: #5197a6; }
+.save-cue { min-width: 30px; }
+.save-cue[aria-disabled=true] { color: #23666a; cursor: default; }
+#save-feedback { margin: 0 var(--inset); color: #8a342d; }
+#save-feedback:empty { display: none; }
 #study { width: min(90vw, 28rem); max-height: 88vh; overflow: auto; overflow-wrap: anywhere; }
 #study::backdrop { background: #192e3466; }
 .study-head, #grades { display: flex; align-items: center; gap: 5px; justify-content: space-between; }

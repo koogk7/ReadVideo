@@ -11,6 +11,20 @@ function cards() {
         .map(key => JSON.parse(localStorage.getItem(key))).sort((a, b) => a.due - b.due);
 }
 
+export function savedSentences() {
+    return new Set(cards().filter(card => card.kind === 'sentence').map(card => card.term.trim()));
+}
+
+let refreshPending = false;
+function notifyCardChange() {
+    if (refreshPending) return;
+    refreshPending = true;
+    requestAnimationFrame(() => {
+        refreshPending = false;
+        window.dispatchEvent(new Event('readvideo-cards-changed'));
+    });
+}
+
 function readBackup(contents) {
     let backup;
     try {
@@ -72,9 +86,11 @@ $('deck-file').onchange = async event => {
             }
         });
     } catch {
+        if (added) notifyCardChange();
         library(added + '장을 가져온 뒤 저장이 중단됐어요. 저장 공간을 확인하고 다시 가져오세요.');
         return;
     }
+    if (added) notifyCardChange();
     library(added + '장 추가 · 기존 카드 ' + skipped + '장 건너뜀');
 };
 
@@ -95,15 +111,18 @@ export async function saveSentence(text) {
     if (!term) return;
     try {
         const added = await navigator.locks.request('readvideo.deck.import', () => {
-            if (cards().some(c => c.kind === 'sentence' && c.term === term)) return false;
+            if (savedSentences().has(term)) return false;
             const card = {kind:'sentence', id:crypto.randomUUID(), term, meaning:'', example:'',
                 due:Date.now(), days:0};
             localStorage.setItem(prefix + card.id, JSON.stringify(card));
             return true;
         });
-        library(added ? '문장을 저장했어요.' : '이미 저장한 문장이에요.');
+        notifyCardChange();
+        $('save-feedback').textContent = '';
+        if ($('study').open && view === 'library') library(added ? '문장을 저장했어요.' : '이미 저장한 문장이에요.');
     } catch {
-        library('저장 공간을 확인한 뒤 다시 시도해 주세요.');
+        const feedback = $('study').open ? $('study-message') : $('save-feedback');
+        feedback.textContent = '문장을 저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.';
     }
 }
 
@@ -129,6 +148,7 @@ function library(message = '') {
         remove.onclick = () => {
             if (window.confirm('‘' + card.term + '’ 카드를 삭제할까요?')) {
                 localStorage.removeItem(prefix + card.id);
+                notifyCardChange();
                 library();
             }
         };
@@ -190,7 +210,9 @@ $('back').onclick = () => library();
 $('practice').onclick = practice;
 $('study').onclose = () => clearTimeout(wakeup);
 window.addEventListener('storage', event => {
-    if (!$('study').open || (event.key && !event.key.startsWith(prefix))) return;
+    if (event.key && !event.key.startsWith(prefix)) return;
+    notifyCardChange();
+    if (!$('study').open) return;
     if (view === 'library') library();
     if (view === 'review' && (!event.key || event.key === prefix + current?.id)) practice();
 });

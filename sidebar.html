@@ -10,7 +10,7 @@
   <header>
     <img class="logo" src="image/top_logo.png" alt="안봐도 비디오">
     <div class="tools">
-      <button id="deck" class="study-button">단어장</button>
+      <button id="deck" class="study-button">문장 보관함</button>
       <button id="download" title="자막 텍스트 저장"><img src="image/download_off.png" alt="텍스트 저장"></button>
       <button id="reload" title="자막 새로고침"><img src="image/reload_off.png" alt="새로고침"></button>
       <button id="guide" title="사용 방법"><img src="image/guide_off.png" alt="사용 방법"></button>
@@ -27,12 +27,7 @@
   <main id="list" aria-label="자막 목록"></main>
   <dialog id="help"><h2>사용 방법</h2><p>자막을 누르면 해당 시간으로 이동합니다. 구간 반복을 켜고 시작 자막과 끝 자막을 차례로 선택하세요.</p><p>넷플릭스에서는 언어 목록에서 작품의 전체 텍스트 자막을 선택하세요. 유튜브는 제공되는 스크립트를 자동으로 열며, 티빙은 재생 가능한 구간의 자막 언어를 선택할 수 있습니다.</p><form method="dialog"><button>닫기</button></form></dialog>
   <dialog id="study" aria-labelledby="study-title">
-    <div class="study-head"><h2 id="study-title">단어장</h2><form method="dialog"><button>닫기</button></form></div>
-    <form id="entry" hidden>
-      <label>단어 또는 표현<input id="term" required maxlength="300"></label>
-      <label>뜻<input id="meaning" required maxlength="600"></label>
-      <blockquote id="example"></blockquote><button>저장</button>
-    </form>
+    <div class="study-head"><h2 id="study-title">문장 보관함</h2><form method="dialog"><button>닫기</button></form></div>
     <section id="library" hidden>
       <div class="deck-actions">
         <button id="practice">복습 시작</button>
@@ -40,13 +35,14 @@
         <button id="import-deck">가져오기</button>
         <input id="deck-file" type="file" accept=".json,application/json" hidden>
       </div>
-      <ul id="cards"></ul>
+      <section id="suggestions" hidden><h3>이 영상의 추천 문장</h3><div id="picks"></div></section>
+      <h3>저장한 카드</h3><ul id="cards"></ul>
     </section>
     <section id="review" hidden>
       <h3 id="prompt"></h3><button id="reveal">정답 보기</button>
       <div id="answer" hidden><strong id="definition"></strong><blockquote id="context"></blockquote>
         <div id="grades"><button value="again">다시</button><button value="hard">어려움</button><button value="good">보통</button><button value="easy">쉬움</button></div>
-      </div><button id="back">단어장으로</button>
+      </div><button id="back">문장 보관함으로</button>
     </section><p id="study-message" role="status"></p>
   </dialog>
   <script type="module" src="src/index.js"></script>

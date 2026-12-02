@@ -1,4 +1,4 @@
-import { addExpression } from './study.js';
+import { saveSentence, setCaptionSource } from './study.js';
 
 const $ = id => document.getElementById(id);
 const list = $('list'), language = $('language'), status = $('status');
@@ -7,6 +7,8 @@ let port, tabId, generation = 0, state, time = 0, activeRow, selection = [];
 const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
 const toggle = (id, value) => $(id).setAttribute('aria-pressed', String(value));
 const send = message => port?.postMessage({...message, id:state?.id});
+
+setCaptionSource(() => state?.cues || []);
 
 function resetRange() {
     selection = [];
@@ -33,10 +35,10 @@ function render() {
         item.className = 'cue-item';
         const add = document.createElement('button');
         add.className = 'save-cue';
-        add.title = '이 자막에서 단어 저장';
+        add.title = '이 문장 저장';
         add.setAttribute('aria-label', add.title);
         add.textContent = '＋';
-        add.onclick = () => addExpression(cue.text, $('search').value.trim());
+        add.onclick = () => saveSentence(cue.text);
         item.append(row, add);
         rows.append(item);
     }
@@ -113,7 +115,7 @@ async function connect() {
     if (attempt !== generation || !tab) return;
     tabId = tab.id;
     try {
-        const [frame] = await chrome.scripting.executeScript({target:{tabId}, files:['src/service/showSubtitle.js']});
+        const [frame] = await chrome.scripting.executeScript({target:{tabId}, files:['src/service/youtubeTracks.js','src/service/showSubtitle.js']});
         if (attempt !== generation) return;
         const channel = chrome.tabs.connect(tabId, {name:'readvideo', documentId:frame.documentId});
         port = channel;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "116",
   "name": "안봐도 비디오 - 영상을 읽다",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "영상 자막을 측면 패널에서 읽고 검색하거나 원하는 구간을 반복합니다.",
   "permissions": [
     "sidePanel",
@@ -47,6 +47,15 @@
       ],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.youtube.com/*"
+      ],
+      "js": [
+        "src/service/youtubeTracks.js"
+      ],
+      "run_at": "document_start"
     }
   ]
 }

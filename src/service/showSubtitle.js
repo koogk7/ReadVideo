@@ -10,7 +10,19 @@
 
     function readLive(video) {
         const selector = '#movie_player .ytp-caption-segment';
-        const text = Array.from(document.querySelectorAll(selector), el => el.innerText.trim()).filter(Boolean).join('\n');
+        const lines = Array.from(document.querySelectorAll(selector), el => el.innerText.trim())
+            .filter(Boolean).flatMap(line => line.split(/\n+/));
+        const snapshot = lines.join('\n');
+        const continuous = lastCue && Math.abs(video.currentTime - lastTime) <= 1.5;
+        if (continuous && lastCue.snapshot === snapshot) {
+            lastCue.end = Math.max(lastCue.end, video.currentTime + 0.25);
+            lastTime = video.currentTime;
+            return history;
+        }
+        const before = continuous ? lastCue.snapshot?.split('\n') || [] : [];
+        let overlap = Math.min(before.length, lines.length);
+        while (overlap && !before.slice(-overlap).every((v,i) => v === lines[i])) overlap--;
+        const text = lines.slice(overlap).join('\n');
         const time = video.currentTime;
         if (text && !video.seeking) {
             if (text !== lastCue?.text || Math.abs(time - lastTime) > 1.5) {
@@ -21,6 +33,7 @@
                     history.sort((a, b) => a.start - b.start);
                 }
             }
+            lastCue.snapshot = snapshot;
             lastCue.end = Math.max(lastCue.end, time + 0.25);
         } else {
             lastCue = null;
@@ -157,6 +170,7 @@
             const playbackError = errorView ? ('넷플릭스 재생 오류' + (errorCode ? ' (' + errorCode + ')' : '') + '로 자막을 불러올 수 없습니다.') : '';
             const playing = !playbackError && video && (!netflix || /\/watch\/\d+/.test(location.pathname)) &&
                 (!youtube || !document.querySelector('#movie_player.ad-showing'));
+            const {ytFiles, activeFile, fileVideo} = globalThis.readVideoYouTube || {};
             let cues = [], options = [], source = '';
             if (playing) {
                 if (ticks++ % 4 === 0) {
@@ -181,11 +195,15 @@
                 if (script.length) options.push({id:'script', label:'유튜브 스크립트'});
                 if (youtube) {
                     readLive(video);
+                    if (fileVideo === new URLSearchParams(location.search).get('v')) {
+                        for (const file of ytFiles.values()) if (file.cues.length) options.push({id:file.id, label:file.label + ' · 전체 자막'});
+                    }
                     options.push({id:'live', label:'화면 자막'});
                 }
                 source = options.find(o => o.id === selected)?.id ??
-                    (script.length ? 'script' : tracks.some(t => t.cues?.length) ? String(tracks.findIndex(t => t.cues?.length)) : options.at(-1)?.id);
-                if (source === 'live') cues = history;
+                    (options.some(o => o.id === activeFile?.id) ? activeFile.id : script.length ? 'script' : tracks.some(t => t.cues?.length) ? String(tracks.findIndex(t => t.cues?.length)) : options.at(-1)?.id);
+                if (source === 'live') cues = options.some(o => o.id === activeFile?.id) ? activeFile.cues : history;
+                else if (source?.startsWith('yt:')) cues = ytFiles.get(source).cues;
                 else if (source === 'script') cues = script;
                 else if (tracks[source] && !tracks[source].cues?.length) {
                     const el = Array.from(video.querySelectorAll('track')).find(el => el.track === tracks[source]);
@@ -222,6 +240,9 @@
                 const track = tvTracks.find(t=>t.id === source);
                 status = track && tvFiles.get(track.url)?.status;
             }
+            if (youtube && (source?.startsWith('yt:') || (source === 'live' && cues !== history)))
+                status = (source === 'live' ? activeFile : ytFiles.get(source))?.status;
+            if (youtube && source === 'live' && cues === history && cues.length) status = '이 언어의 전체 자막을 찾지 못해 재생된 구간을 표시합니다.';
             if (youtube && !script.length && !cues.length) status = openedTranscript ?
                 '유튜브에서 전체 스크립트를 불러오는 중입니다.' : '이 영상의 스크립트를 확인하고 있습니다. CC를 켜면 화면 자막도 읽을 수 있습니다.';
             if (netflix && !catalog && !cues.length) status = '작품의 전체 자막과 언어 목록을 확인하고 있습니다.';
@@ -231,14 +252,14 @@
             const state = {id, status, playbackError, options, source, cues, playing:!!playing, platform:youtube?'youtube':netflix?'netflix':'html'};
             // An in-progress live cue changes its end on every tick. Send that
             // separately so scrolling and keyboard focus survive during speech.
-            if (source !== 'live' && cues.length && (cues !== lastSnapshot?.cues)) {
+            if (cues !== history && cues.length && (cues !== lastSnapshot?.cues)) {
                 const serialized = JSON.stringify(cues);
                 if (serialized !== lastSnapshot?.serialized) revision++;
                 lastSnapshot = {cues, serialized};
             }
             const signature = JSON.stringify([id, status, playbackError, !!playing, options, source, cues.length,
-                source === 'live' ? lastCue?.start : revision]);
-            const message = {time:video?.currentTime || 0, liveEnd:lastCue?.end, liveStart:lastCue?.start};
+                source === 'live' && cues === history ? lastCue?.start : revision]);
+            const message = {time:video?.currentTime || 0, liveEnd:lastCue?.end, liveStart:cues === history ? lastCue?.start : undefined};
             if (signature !== previous) { message.state = state; previous = signature; }
             port.postMessage(message);
         }

@@ -1,3 +1,4 @@
+import { recommend } from './recommend.js';
 const $ = id => document.getElementById(id);
 const prefix = 'readvideo.card.';
 const day = 86400000;
@@ -18,18 +19,19 @@ function readBackup(contents) {
         throw new Error('읽을 수 없는 JSON 파일입니다.');
     }
     if (backup?.format !== 'readvideo-deck' || backup.version !== 1 || !Array.isArray(backup.cards)) {
-        throw new Error('ReadVideo에서 내보낸 단어장 JSON 파일을 선택하세요.');
+        throw new Error('ReadVideo에서 내보낸 문장 보관함 JSON 파일을 선택하세요.');
     }
     return backup.cards.map((card, index) => {
-        const {id, term, meaning, example, due, days} = card ?? {};
+        const {id, term, meaning, example, due, days, kind} = card ?? {};
+        const sentence = kind === 'sentence';
         if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
-            || typeof term !== 'string' || !term.trim() || term.length > 300
-            || typeof meaning !== 'string' || !meaning.trim() || meaning.length > 600
+            || typeof term !== 'string' || !term.trim() || (!sentence && term.length > 300)
+            || typeof meaning !== 'string' || (!sentence && !meaning.trim()) || meaning.length > 600
             || typeof example !== 'string' || !Number.isSafeInteger(due) || due < 0
             || !Number.isSafeInteger(days) || days < 0) {
             throw new Error((index + 1) + '번째 카드의 형식이 올바르지 않습니다.');
         }
-        return {id, term, meaning, example, due, days};
+        return {id, term, meaning, example, due, days, ...(sentence ? {kind} : {})};
     });
 }
 
@@ -38,7 +40,7 @@ $('export-deck').onclick = () => {
     const file = new Blob([JSON.stringify(backup)], {type: 'application/json'});
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = 'ReadVideo-단어장-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.download = 'ReadVideo-문장 보관함-' + new Date().toISOString().slice(0, 10) + '.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
@@ -79,28 +81,46 @@ $('deck-file').onchange = async event => {
 function show(name, title) {
     clearTimeout(wakeup);
     view = name;
-    for (const section of ['entry', 'library', 'review']) $(section).hidden = section !== name;
+    for (const section of ['library', 'review']) $(section).hidden = section !== name;
     $('study-title').textContent = title;
     $('study-message').textContent = '';
     if (!$('study').open) $('study').showModal();
 }
 
-export function addExpression(example, query) {
-    show('entry', '단어 저장');
-    $('entry').reset();
-    $('example').textContent = example;
-    $('term').value = (query && example.toLocaleLowerCase().includes(query.toLocaleLowerCase())
-        ? query : example).slice(0, 300);
-    $('term').focus();
-    $('term').select();
+let getCaptions = () => [];
+export function setCaptionSource(getter) { getCaptions = getter; }
+
+export async function saveSentence(text) {
+    const term = text.trim();
+    if (!term) return;
+    try {
+        const added = await navigator.locks.request('readvideo.deck.import', () => {
+            if (cards().some(c => c.kind === 'sentence' && c.term === term)) return false;
+            const card = {kind:'sentence', id:crypto.randomUUID(), term, meaning:'', example:'',
+                due:Date.now(), days:0};
+            localStorage.setItem(prefix + card.id, JSON.stringify(card));
+            return true;
+        });
+        library(added ? '문장을 저장했어요.' : '이미 저장한 문장이에요.');
+    } catch {
+        library('저장 공간을 확인한 뒤 다시 시도해 주세요.');
+    }
 }
 
 function library(message = '') {
-    show('library', '단어장');
+    show('library', '문장 보관함');
     const all = cards();
     const due = all.filter(card => card.due <= Date.now());
     $('practice').textContent = '복습 시작 (' + due.length + ')';
     $('practice').disabled = !due.length;
+    const picks = recommend(getCaptions(), all.filter(c => c.kind === 'sentence').map(c => c.term));
+    $('suggestions').hidden = !picks.length;
+    $('picks').replaceChildren(...picks.map(text => {
+        const button = document.createElement('button');
+        button.textContent = '＋ ' + text;
+        button.onclick = () => saveSentence(text);
+        return button;
+    }));
     $('cards').replaceChildren();
     for (const card of all) {
         const item = document.createElement('li');
@@ -112,38 +132,23 @@ function library(message = '') {
                 library();
             }
         };
-        item.append(card.term + ' · ' + card.meaning, remove);
+        item.append(card.meaning ? card.term + ' · ' + card.meaning : card.term, remove);
         $('cards').append(item);
     }
     const next = all[due.length];
     if (next) wakeup = setTimeout(() => library(), Math.min(2147483647, Math.max(1, next.due - Date.now())));
-    $('study-message').textContent = message || (all.length ? '' : '자막 옆의 ＋를 눌러 첫 단어를 저장하세요.');
+    $('study-message').textContent = message || (all.length ? '' : '자막 옆의 ＋를 눌러 첫 문장을 저장하세요.');
 }
-
-$('entry').onsubmit = event => {
-    event.preventDefault();
-    const term = $('term').value.trim(), meaning = $('meaning').value.trim();
-    if (!term || !meaning) {
-        $('study-message').textContent = '단어와 뜻을 입력하세요.';
-        return;
-    }
-    const card = {id: crypto.randomUUID(), term, meaning, example: $('example').textContent,
-        due: Date.now(), days: 0};
-    try {
-        localStorage.setItem(prefix + card.id, JSON.stringify(card));
-    } catch {
-        $('study-message').textContent = '카드를 저장할 공간이 부족하거나 저장소를 사용할 수 없습니다.';
-        return;
-    }
-    library('단어를 저장했어요.');
-};
 
 function practice() {
     current = cards().find(card => card.due <= Date.now());
     if (!current) return library('지금 복습할 카드를 모두 마쳤어요.');
     show('review', '카드 복습');
-    $('prompt').textContent = current.term;
-    $('definition').textContent = current.meaning;
+    const sentence = current.kind === 'sentence';
+    // Hide the last half for active recall, even for a one-word caption.
+    const chars = Array.from(current.term);
+    $('prompt').textContent = sentence ? chars.slice(0, Math.floor(chars.length / 2)).join('') + ' …' : current.term;
+    $('definition').textContent = sentence ? current.term : current.meaning;
     $('context').textContent = current.example;
     $('answer').hidden = true;
     $('reveal').hidden = false;

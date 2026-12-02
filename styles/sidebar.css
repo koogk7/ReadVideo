@@ -25,3 +25,20 @@ dialog { max-width: 90%; border: 1px solid #bdcece; border-radius: 8px; }
 
 /* Leave room for the final caption to reach the same reading position. */
 main.follow:not(:empty)::after { content: ''; display: block; height: 100%; }
+
+.cue-item { display: flex; align-items: flex-start; gap: 4px; margin-bottom: 20px; }
+.cue-item .cue { flex: 1; min-width: 0; margin: 0; }
+.save-cue, .tools .study-button, #study button { background: #eef5f6; color: #23565f; border: 0; border-radius: 5px; padding: 5px 8px; cursor: pointer; }
+.tools .study-button { align-self: center; }
+#study { width: min(90vw, 28rem); max-height: 88vh; overflow: auto; overflow-wrap: anywhere; }
+#study::backdrop { background: #192e3466; }
+.study-head, #grades { display: flex; align-items: center; gap: 5px; justify-content: space-between; }
+#study h2 { margin: 0 0 10px; }
+#entry label, #entry input { display: block; width: 100%; margin: 6px 0; }
+#entry input { padding: 7px; }
+#study blockquote { margin: 12px 0; padding-left: 8px; border-left: 3px solid #5197a6; white-space: pre-line; }
+#cards { list-style: none; padding: 0; }
+#cards li { padding: 8px 0; border-bottom: 1px solid #ddd; }
+#cards li button { margin-left: 8px; }
+#back { margin-top: 16px; }
+#study button:disabled { opacity: .55; cursor: default; }

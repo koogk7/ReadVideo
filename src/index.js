@@ -1,3 +1,5 @@
+import { addExpression } from './study.js';
+
 const $ = id => document.getElementById(id);
 const list = $('list'), language = $('language'), status = $('status');
 const windowId = (await chrome.windows.getCurrent()).id;
@@ -27,7 +29,16 @@ function render() {
             row.append(cue.text.slice(0, at), mark, cue.text.slice(at + query.length));
         } else row.append(cue.text);
         if (selection.length && cue.start >= Math.min(...selection) && cue.start <= Math.max(...selection)) row.classList.add('range');
-        rows.append(row);
+        const item = document.createElement('div');
+        item.className = 'cue-item';
+        const add = document.createElement('button');
+        add.className = 'save-cue';
+        add.title = '이 자막에서 단어 저장';
+        add.setAttribute('aria-label', add.title);
+        add.textContent = '＋';
+        add.onclick = () => addExpression(cue.text, $('search').value.trim());
+        item.append(row, add);
+        rows.append(item);
     }
     list.replaceChildren(rows);
     activeRow = null;
@@ -82,7 +93,7 @@ $('scroll').onclick = () => {
     list.classList.toggle('follow', follow);
     alignCurrentRow();
 };
-$('guide').onclick = () => document.querySelector('dialog').showModal();
+$('guide').onclick = () => $('help').showModal();
 language.onchange = () => { resetRange(); send({type:'language', value:language.value}); };
 $('download').onclick = () => {
     const blob = new Blob([state.cues.map(c => c.text).join('\n\n')], {type:'text/plain;charset=utf-8'});

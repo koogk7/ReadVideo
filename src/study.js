@@ -10,6 +10,72 @@ function cards() {
         .map(key => JSON.parse(localStorage.getItem(key))).sort((a, b) => a.due - b.due);
 }
 
+function readBackup(contents) {
+    let backup;
+    try {
+        backup = JSON.parse(contents);
+    } catch {
+        throw new Error('읽을 수 없는 JSON 파일입니다.');
+    }
+    if (backup?.format !== 'readvideo-deck' || backup.version !== 1 || !Array.isArray(backup.cards)) {
+        throw new Error('ReadVideo에서 내보낸 단어장 JSON 파일을 선택하세요.');
+    }
+    return backup.cards.map((card, index) => {
+        const {id, term, meaning, example, due, days} = card ?? {};
+        if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+            || typeof term !== 'string' || !term.trim() || term.length > 300
+            || typeof meaning !== 'string' || !meaning.trim() || meaning.length > 600
+            || typeof example !== 'string' || !Number.isSafeInteger(due) || due < 0
+            || !Number.isSafeInteger(days) || days < 0) {
+            throw new Error((index + 1) + '번째 카드의 형식이 올바르지 않습니다.');
+        }
+        return {id, term, meaning, example, due, days};
+    });
+}
+
+$('export-deck').onclick = () => {
+    const backup = {format: 'readvideo-deck', version: 1, cards: cards()};
+    const file = new Blob([JSON.stringify(backup)], {type: 'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'ReadVideo-단어장-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+$('import-deck').onclick = () => $('deck-file').click();
+$('deck-file').onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    let incoming;
+    try {
+        incoming = readBackup(await file.text());
+    } catch (error) {
+        $('study-message').textContent = error.message;
+        return;
+    }
+
+    let added = 0, skipped = 0;
+    try {
+        await navigator.locks.request('readvideo.deck.import', () => {
+            for (const card of incoming) {
+                const key = prefix + card.id;
+                if (localStorage.getItem(key) !== null) {
+                    skipped++;
+                    continue;
+                }
+                localStorage.setItem(key, JSON.stringify(card));
+                added++;
+            }
+        });
+    } catch {
+        library(added + '장을 가져온 뒤 저장이 중단됐어요. 저장 공간을 확인하고 다시 가져오세요.');
+        return;
+    }
+    library(added + '장 추가 · 기존 카드 ' + skipped + '장 건너뜀');
+};
+
 function show(name, title) {
     clearTimeout(wakeup);
     view = name;

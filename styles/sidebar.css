@@ -42,3 +42,4 @@ main.follow:not(:empty)::after { content: ''; display: block; height: 100%; }
 #cards li button { margin-left: 8px; }
 #back { margin-top: 16px; }
 #study button:disabled { opacity: .55; cursor: default; }
+.deck-actions { display: flex; flex-wrap: wrap; gap: 6px; }

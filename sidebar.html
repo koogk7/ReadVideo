@@ -33,7 +33,15 @@
       <label>뜻<input id="meaning" required maxlength="600"></label>
       <blockquote id="example"></blockquote><button>저장</button>
     </form>
-    <section id="library" hidden><button id="practice">복습 시작</button><ul id="cards"></ul></section>
+    <section id="library" hidden>
+      <div class="deck-actions">
+        <button id="practice">복습 시작</button>
+        <button id="export-deck">내보내기</button>
+        <button id="import-deck">가져오기</button>
+        <input id="deck-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <ul id="cards"></ul>
+    </section>
     <section id="review" hidden>
       <h3 id="prompt"></h3><button id="reveal">정답 보기</button>
       <div id="answer" hidden><strong id="definition"></strong><blockquote id="context"></blockquote>

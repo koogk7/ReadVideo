@@ -50,3 +50,6 @@ main.follow:not(:empty)::after { content: ''; display: block; height: 100%; }
 .deck-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 #picks { display: grid; gap: 5px; }
 #picks button { text-align: left; }
+
+.card-translation { color: #365962; font-weight: normal; }
+.card-translation:not(:empty) { margin-top: 4px; }

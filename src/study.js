@@ -1,3 +1,4 @@
+import { translateSentence } from './translate.js';
 import { recommend } from './recommend.js';
 const $ = id => document.getElementById(id);
 const prefix = 'readvideo.card.';
@@ -40,12 +41,12 @@ function readBackup(contents) {
         const sentence = kind === 'sentence';
         if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
             || typeof term !== 'string' || !term.trim() || (!sentence && term.length > 300)
-            || typeof meaning !== 'string' || (!sentence && !meaning.trim()) || meaning.length > 600
+            || typeof meaning !== 'string' || (!sentence && !meaning.trim()) || (!sentence && meaning.length > 600)
             || typeof example !== 'string' || !Number.isSafeInteger(due) || due < 0
             || !Number.isSafeInteger(days) || days < 0) {
             throw new Error((index + 1) + '번째 카드의 형식이 올바르지 않습니다.');
         }
-        return {id, term, meaning, example, due, days, ...(sentence ? {kind} : {})};
+        return {id, term, meaning, example, due, days, ...(sentence ? {kind, ...languageField(card.sourceLanguage)} : {})};
     });
 }
 
@@ -103,8 +104,52 @@ function show(name, title) {
     if (!$('study').open) $('study').showModal();
 }
 
+function languageField(value) {
+    if (typeof value !== 'string') return {};
+    try { return {sourceLanguage:new Intl.Locale(value).baseName}; }
+    catch { return {}; }
+}
+
+const pending = new Map();
+function translateCard(card) {
+    if (pending.has(card.id)) return pending.get(card.id);
+    const task = translateSentence(card.term, card.sourceLanguage).then(async translation => {
+        await navigator.locks.request(prefix + card.id, () => {
+            const key = prefix + card.id;
+            const saved = JSON.parse(localStorage.getItem(key));
+            if (!saved || saved.term !== card.term || saved.meaning) return;
+            if (translation) saved.meaning = translation;
+            else saved.sourceLanguage = 'ko';
+            localStorage.setItem(key, JSON.stringify(saved));
+        });
+        return translation;
+    }).finally(() => pending.delete(card.id));
+    pending.set(card.id, task);
+    return task;
+}
+
+async function showTranslation(card, element) {
+    element.replaceChildren();
+    if (card.kind !== 'sentence' || card.sourceLanguage === 'ko') return;
+    if (card.meaning) { element.textContent = card.meaning; return; }
+    element.textContent = '한국어 번역 준비 중…';
+    try {
+        element.textContent = await translateCard(card);
+    } catch (error) {
+        if (!element.isConnected) return;
+        element.textContent = error.name === 'Error' ? error.message : '기기 내 번역을 준비하지 못했어요.';
+        if (globalThis.Translator) {
+            const retry = document.createElement('button');
+            retry.textContent = '번역 재시도';
+            retry.onclick = () => showTranslation(card, element);
+            element.append(retry);
+        }
+    }
+}
+
 let getCaptions = () => [];
-export function setCaptionSource(getter) { getCaptions = getter; }
+let getLanguage;
+export function setCaptionSource(getter, language) { getCaptions = getter; getLanguage = language; }
 
 export async function saveSentence(text) {
     const term = text.trim();
@@ -112,9 +157,11 @@ export async function saveSentence(text) {
     try {
         const added = await navigator.locks.request('readvideo.deck.import', () => {
             if (savedSentences().has(term)) return false;
-            const card = {kind:'sentence', id:crypto.randomUUID(), term, meaning:'', example:'',
+            const lang = /[가-힣]/.test(term) && !/[a-zA-Z]/.test(term) ? 'ko' : getLanguage();
+            const card = {kind:'sentence', ...languageField(lang), id:crypto.randomUUID(), term, meaning:'', example:'',
                 due:Date.now(), days:0};
             localStorage.setItem(prefix + card.id, JSON.stringify(card));
+            if (card.sourceLanguage !== 'ko') void translateCard(card).catch(() => {});
             return true;
         });
         notifyCardChange();
@@ -125,6 +172,14 @@ export async function saveSentence(text) {
         feedback.textContent = '문장을 저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.';
     }
 }
+
+const translationCards = new WeakMap();
+const translationObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+        translationObserver.unobserve(entry.target);
+        showTranslation(translationCards.get(entry.target), entry.target);
+    }
+});
 
 function library(message = '') {
     show('library', '문장 보관함');
@@ -140,6 +195,7 @@ function library(message = '') {
         button.onclick = () => saveSentence(text);
         return button;
     }));
+    translationObserver.disconnect();
     $('cards').replaceChildren();
     for (const card of all) {
         const item = document.createElement('li');
@@ -152,7 +208,15 @@ function library(message = '') {
                 library();
             }
         };
-        item.append(card.meaning ? card.term + ' · ' + card.meaning : card.term, remove);
+        item.append(card.kind !== 'sentence' && card.meaning ? card.term + ' · ' + card.meaning : card.term, remove);
+        if (card.kind === 'sentence') {
+            const translation = document.createElement('div');
+            translation.className = 'card-translation';
+            item.append(translation);
+            // Translate existing cards as they enter the visible list.
+            translationObserver.observe(translation);
+            translationCards.set(translation, card);
+        }
         $('cards').append(item);
     }
     const next = all[due.length];
@@ -170,12 +234,16 @@ function practice() {
     $('prompt').textContent = sentence ? chars.slice(0, Math.floor(chars.length / 2)).join('') + ' …' : current.term;
     $('definition').textContent = sentence ? current.term : current.meaning;
     $('context').textContent = current.example;
+    $('review-translation').replaceChildren();
     $('answer').hidden = true;
     $('reveal').hidden = false;
     $('reveal').focus();
 }
 
 $('reveal').onclick = () => {
+    const translation = document.createElement('div');
+    $('review-translation').replaceChildren(translation);
+    showTranslation(current, translation);
     $('answer').hidden = false;
     $('reveal').hidden = true;
     $('grades').firstElementChild.focus();
@@ -195,7 +263,7 @@ $('grades').onclick = async event => {
             const first = {hard: 1, good: 2, easy: 4};
             card.days = grade === 'again' ? 0 : Math.max(first[grade], Math.ceil(card.days * factor[grade]));
             card.due = Date.now() + (card.days ? card.days * day : 60000);
-            localStorage.setItem(key, JSON.stringify(card));
+            localStorage.setItem(key, JSON.stringify({...saved, days:card.days, due:card.due}));
         });
     } catch {
         current = card;
@@ -214,5 +282,8 @@ window.addEventListener('storage', event => {
     notifyCardChange();
     if (!$('study').open) return;
     if (view === 'library') library();
-    if (view === 'review' && (!event.key || event.key === prefix + current?.id)) practice();
+    if (view === 'review' && (!event.key || event.key === prefix + current?.id)) {
+        const updated = JSON.parse(event.newValue);
+        if (!updated || updated.due !== current?.due) practice();
+    }
 });

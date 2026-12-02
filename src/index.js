@@ -8,7 +8,7 @@ const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
 const toggle = (id, value) => $(id).setAttribute('aria-pressed', String(value));
 const send = message => port?.postMessage({...message, id:state?.id});
 
-setCaptionSource(() => state?.cues || []);
+setCaptionSource(() => state?.cues || [], () => state?.source?.startsWith('yt:') ? state.source.slice(3) : undefined);
 
 function resetRange() {
     selection = [];
